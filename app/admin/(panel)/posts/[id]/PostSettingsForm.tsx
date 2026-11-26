@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useFormState, useFormStatus } from "react-dom";
-import { upload } from "@vercel/blob/client";
+import { uploadPresigned } from "@vercel/blob/client";
 import { updateSettingsAction, type FormState } from "../../actions";
 
 const inputClass =
@@ -40,13 +40,17 @@ export default function PostSettingsForm({
     setUploading(true);
     setUploadError("");
     try {
-      const blob = await upload(`blog/${file.name}`, file, {
+      // "Ekran Resmi 12.16.00.png" → "ekran-resmi-12.16.00.png": keeps URLs and signatures plain ASCII.
+      const safeName =
+        file.name.toLowerCase().replace(/[^a-z0-9.]+/g, "-").replace(/-+\./g, ".").replace(/^[-.]+|-+$/g, "") || "kapak";
+      const blob = await uploadPresigned(`blog/${safeName}`, file, {
         access: "public",
+        contentType: file.type || undefined,
         handleUploadUrl: "/api/admin/upload",
       });
       setCover(blob.url);
     } catch (error) {
-      setUploadError((error as Error).message || "Yükleme başarısız.");
+      setUploadError(`Yükleme başarısız: ${(error as Error).message}`);
     } finally {
       setUploading(false);
     }
